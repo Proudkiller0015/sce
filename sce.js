@@ -371,6 +371,20 @@
 				};
 			}
 		}
+		if (name === 'SlimeLightsaber' && extended.Archetype === 'typed') {
+			// The ignite sound: plays for whoever flips the switch, when the blade lights up (not when it goes out).
+			hooks.SetOption = (/** @type {any} */ data, /** @type {any} */ next, /** @type {any[]} */ ...args) => {
+				const result = typeof next === 'function' ? next(...args) : undefined;
+				const [, , newOption, previousOption] = args;
+				if (newOption?.Name === 'Ignited' && previousOption?.Name !== 'Ignited') {
+					const play = gameFunction('AudioPlayInstantSound');
+					if (play) {
+						play(`${BASE}sound/lightsaber.mp3${FRESH}`);
+					}
+				}
+				return result;
+			};
+		}
 		return { ...extended, ScriptHooks: hooks };
 	}
 	/** Takes a half-added piece back out of the game's lists. */

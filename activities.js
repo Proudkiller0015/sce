@@ -463,8 +463,42 @@
 					w.CharacterSetFacialExpression(args[0], group, expression, seconds);
 				}
 			}
+			// The Ignite activity actually lights the blade, when it's off, and plays its sound for the doer.
+			if (d && d.name === 'SCE_SaberIgnite' && args[0] && args[0].IsPlayer && args[0].IsPlayer()) {
+				igniteLightsaber(args[0]);
+			}
 			return result;
 		});
+		/**
+		 * Switches the lightsaber in C's hand from Off to Ignited (if it isn't already) and plays the ignite sound for
+		 * C. Guarded on its own: a problem here never takes the rest of the Activities feature down with it.
+		 */
+		function igniteLightsaber(/** @type {any} */ C) {
+			try {
+				const item = w.InventoryGet(C, 'ItemHandheld');
+				if (!item || !item.Asset || item.Asset.Name !== 'SlimeLightsaber') {
+					return;
+				}
+				const getData = gameFunction('ExtendedItemGetData');
+				const callByName = gameFunction('CommonCallFunctionByNameWarn');
+				const data = getData && getData(item.Asset, 'typed');
+				if (!data || !Array.isArray(data.options) || data.options.length < 2 || !callByName) {
+					return;
+				}
+				// Current option, read the same way the game's own menu does (TypedItemDraw).
+				const record = item.Property && item.Property.TypeRecord;
+				const index = record && typeof record[data.name] === 'number' ? record[data.name] : 0;
+				const current = data.options[index] || data.options[0];
+				if (current && current.Name === 'Ignited') {
+					return; // already lit: no state change, no sound
+				}
+				// The same call a menu click makes; sce.js's SetOption hook on this item plays the sound.
+				callByName(`${data.functionPrefix}SetOption`, C, item, data.options[1], current, true, true);
+			} catch (e) {
+				// Logged, not reported with problem(): must not disable the whole Activities feature.
+				console.error(`[${ADDON_NAME}] Ignite activity`, e);
+			}
+		}
 		// Ours have no like/dislike setting, so they stay out of the arousal settings' list.
 		hookGame('PreferenceSubscreenArousalLoad', 0, FEATURE, (args, next) => {
 			const result = next(args);
