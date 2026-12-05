@@ -1,5 +1,10 @@
 [
 	{
+		"id": "1.8.18",
+		"title": "Slime Clothing Extension v1.8.18",
+		"text": "📺 TV: YouTube captions are now off by default (YouTube was switching them on by itself). A small CC button on the TV's bar turns them on for you, on every TV, and remembers your choice."
+	},
+	{
 		"id": "1.8.16",
 		"title": "Slime Clothing Extension v1.8.16",
 		"text": "🌑 Glowing eyes: the Reset button of the expression menu now also puts both glow colours back to your eyes' own colours."
