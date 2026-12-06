@@ -1648,11 +1648,13 @@
 		}
 		const r = s.el.getBoundingClientRect();
 		const m = s.float ? winMouse : mouse;
-		const over = m.x >= r.left && m.x <= r.right && m.y >= r.top && m.y <= r.bottom;
+		// (a TV that isn't on screen has no controls: its last place may now be over someone else, as in a dialog)
+		const seen = s.el.style.visibility !== 'hidden';
+		const over = seen && m.x >= r.left && m.x <= r.right && m.y >= r.top && m.y <= r.bottom;
 		if (over && m.at > (s.uiAt || 0)) {
 			s.uiAt = m.at;
 		}
-		const show = !!s.dragging || performance.now() - (s.uiAt || -1e9) < UI_MS || (over && [...ui.children].some((c) => !c.classList.contains('sce-tv-hit') && c.matches(':hover')));
+		const show = seen && (!!s.dragging || performance.now() - (s.uiAt || -1e9) < UI_MS || (over && [...ui.children].some((c) => !c.classList.contains('sce-tv-hit') && c.matches(':hover'))));
 		// (a small TV, as on the map, shows only ⛶: full screen has every control)
 		// (a boombox needs only its bar: it's small sooner)
 		const tiny = !s.full && !s.pop && !s.float && r.width < (isBB(s.key) ? 100 : 170);
@@ -1677,7 +1679,8 @@
 			grip.hidden = !s.pop;
 		}
 		ui.style.opacity = show ? '1' : '0';
-		ui.style.visibility = show ? 'visible' : 'hidden';
+		// ('' follows the TV: an explicit 'visible' would show the controls even inside a hidden TV)
+		ui.style.visibility = show ? '' : 'hidden';
 		const bar = /** @type {HTMLElement | null} */ (s.el.querySelector('.sce-tv-bar'));
 		if (!bar) {
 			return;

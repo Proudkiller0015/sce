@@ -1,5 +1,10 @@
 [
 	{
+		"id": "1.8.19",
+		"title": "Slime Clothing Extension v1.8.19",
+		"text": "📺 TV: its buttons and time bar no longer float over people while you act on someone (they belonged to a TV that wasn't on screen)."
+	},
+	{
 		"id": "1.8.18",
 		"title": "Slime Clothing Extension v1.8.18",
 		"text": "📺 TV: YouTube captions are now off by default (YouTube was switching them on by itself). A small CC button on the TV's bar turns them on for you, on every TV, and remembers your choice."
