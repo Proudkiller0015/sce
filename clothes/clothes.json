@@ -903,6 +903,9 @@
 						"AllowColorize": true,
 						"Color": [
 							"#2E8BFF"
+						],
+						"AllowTypes": [
+							{ "typed": [0] }
 						]
 					},
 					{
@@ -937,12 +940,26 @@
 						"Left": 0,
 						"Top": 0,
 						"Priority": 46,
-						"AllowColorize": false
+						"AllowColorize": false,
+						"AllowTypes": [
+							{ "typed": [0] }
+						]
 					}
 				]
 			},
-			"extended": null,
-			"texts": {},
+			"extended": {
+				"Archetype": "typed",
+				"ChatSetting": "silent",
+				"Options": [
+					{ "Name": "Ignited", "Property": {} },
+					{ "Name": "Off", "Property": {} }
+				]
+			},
+			"texts": {
+				"ItemHandheldSlimeLightsaberSelect": "Ignite or retract the lightsaber's blade",
+				"ItemHandheldSlimeLightsaberOff": "Off",
+				"ItemHandheldSlimeLightsaberIgnited": "Ignited"
+			},
 			"layerNames": {
 				"ItemHandheldSlimeLightsaberGlow": "Blade",
 				"ItemHandheldSlimeLightsaberHilt": "Hilt",

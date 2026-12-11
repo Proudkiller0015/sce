@@ -13,7 +13,7 @@
 	/** The add-on's id (its OnlineSharedSettings key and mod SDK name) and the name players see. Change both when it is named. */
 	const ADDON_ID = 'SCE';
 	const ADDON_NAME = 'Slime Clothing Extension';
-	const VERSION = '1.8.19';
+	const VERSION = '1.8.20';
 	/** Where clothes/ lives: the loader sets SCEBase; else next to this script. */
 	const BASE = (
 		w.SCEBase ||
@@ -370,6 +370,22 @@
 					return typeof next === 'function' ? next(...args) : undefined;
 				};
 			}
+		}
+		if (name === 'SlimeLightsaber' && extended.Archetype === 'typed') {
+			// The ignite sound: plays for whoever flips the switch, when the blade lights up (not when it goes out).
+			hooks.SetOption = (/** @type {any} */ data, /** @type {any} */ next, /** @type {any[]} */ ...args) => {
+				const result = typeof next === 'function' ? next(...args) : undefined;
+				const [, , newOption, previousOption] = args;
+				if (newOption?.Name === 'Ignited' && previousOption?.Name !== 'Ignited') {
+					// Same rule as the game's own item sounds (volume, "Play item sounds", "only when involved").
+					const play = gameFunction('AudioPlayInstantSound');
+					const silenced = gameFunction('AudioShouldSilenceSound');
+					if (play && !(silenced && silenced(true))) {
+						play(`${BASE}sound/lightsaber.mp3${FRESH}`);
+					}
+				}
+				return result;
+			};
 		}
 		return { ...extended, ScriptHooks: hooks };
 	}
