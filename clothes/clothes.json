@@ -905,7 +905,7 @@
 							"#2E8BFF"
 						],
 						"AllowTypes": [
-							{ "typed": [1] }
+							{ "typed": [0] }
 						]
 					},
 					{
@@ -942,7 +942,7 @@
 						"Priority": 46,
 						"AllowColorize": false,
 						"AllowTypes": [
-							{ "typed": [1] }
+							{ "typed": [0] }
 						]
 					}
 				]
@@ -951,8 +951,8 @@
 				"Archetype": "typed",
 				"ChatSetting": "silent",
 				"Options": [
-					{ "Name": "Off", "Property": {} },
-					{ "Name": "Ignited", "Property": {} }
+					{ "Name": "Ignited", "Property": {} },
+					{ "Name": "Off", "Property": {} }
 				]
 			},
 			"texts": {

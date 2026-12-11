@@ -178,15 +178,15 @@
 			self: { groups: ['ItemHands'], label: 'Ignite', text: 'SourceCharacter ignites PronounPossessive lightsaber with a snap-hiss and gives it a slow twirl.' },
 		},
 		{
-			name: 'SCE_BladeClash', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber', 'SCE_TargetHoldsLightsaber'], react: [['Eyebrows', 'Angry', 6]],
+			name: 'SCE_BladeClash', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber', 'SCE_SaberLit', 'SCE_TargetHoldsLightsaber', 'SCE_TargetSaberLit'], react: [['Eyebrows', 'Angry', 6]],
 			other: { groups: ['ItemHands'], label: 'Blade Clash', text: 'SourceCharacter swings PronounPossessive lightsaber into DestinationCharacter blade; the two beams lock with a crackle of sparks.' },
 		},
 		{
-			name: 'SCE_SaberThreat', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber'], react: [['Eyes', 'Scared', 6]],
+			name: 'SCE_SaberThreat', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber', 'SCE_SaberLit'], react: [['Eyes', 'Scared', 6]],
 			other: { groups: ['ItemNeck'], label: 'Blade to Throat', text: 'SourceCharacter holds the humming blade of PronounPossessive lightsaber a hair from DestinationCharacter throat.' },
 		},
 		{
-			name: 'SCE_SaberSlash', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber'], react: [['Eyes', 'Surprised', 5]],
+			name: 'SCE_SaberSlash', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber', 'SCE_SaberLit'], react: [['Eyes', 'Surprised', 5]],
 			other: {
 				groups: ['ItemHead', 'ItemArms', 'ItemHands', 'ItemBreast', 'ItemTorso', 'ItemPelvis', 'ItemButt', 'ItemLegs', 'ItemFeet', 'ItemBoots'],
 				label: 'Slash',
@@ -205,7 +205,7 @@
 			},
 		},
 		{
-			name: 'SCE_SaberDisarm', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber', 'SCE_TargetHoldsItem'], react: [['Eyes', 'Surprised', 5]],
+			name: 'SCE_SaberDisarm', image: 'preview:SlimeLightsaber', prereq: ['UseHands', 'SCE_HoldsLightsaber', 'SCE_SaberLit', 'SCE_TargetHoldsItem'], react: [['Eyes', 'Surprised', 5]],
 			other: { groups: ['ItemHands'], label: 'Disarm', text: 'SourceCharacter flicks PronounPossessive lightsaber and knocks the weapon out of DestinationCharacter hand.' },
 		},
 		{
@@ -334,6 +334,15 @@
 		return text || '';
 	}
 
+	/** A lightsaber with its blade out: Ignited is option 0, so one saved before the switch existed counts as lit. */
+	function saberLit(/** @type {any} */ item) {
+		if (!item || !item.Asset || item.Asset.Name !== 'SlimeLightsaber') {
+			return false;
+		}
+		const record = item.Property && item.Property.TypeRecord;
+		return !record || !record.typed;
+	}
+
 	/** Our prerequisites; the game's own ones it checks itself (it passes names it doesn't know). */
 	function prerequisite(/** @type {string} */ prereq, /** @type {any} */ acting, /** @type {any} */ acted, /** @type {any} */ group) {
 		const cloth = (/** @type {any} */ C, /** @type {string} */ name) => w.InventoryGet(C, name);
@@ -375,6 +384,10 @@
 				const item = cloth(acted, 'ItemHandheld');
 				return !!item && item.Asset.Name === 'SlimeLightsaber';
 			}
+			case 'SCE_SaberLit':
+				return saberLit(cloth(acting, 'ItemHandheld'));
+			case 'SCE_TargetSaberLit':
+				return saberLit(cloth(acted, 'ItemHandheld'));
 			case 'SCE_TargetHoldsItem':
 				return !!cloth(acted, 'ItemHandheld');
 			case 'SCE_TargetClothed':
@@ -482,7 +495,8 @@
 				const getData = gameFunction('ExtendedItemGetData');
 				const callByName = gameFunction('CommonCallFunctionByNameWarn');
 				const data = getData && getData(item.Asset, 'typed');
-				if (!data || !Array.isArray(data.options) || data.options.length < 2 || !callByName) {
+				const ignited = data && Array.isArray(data.options) ? data.options.find((/** @type {any} */ o) => o && o.Name === 'Ignited') : null;
+				if (!ignited || !callByName) {
 					return;
 				}
 				// Current option, read the same way the game's own menu does (TypedItemDraw).
@@ -493,7 +507,7 @@
 					return; // already lit: no state change, no sound
 				}
 				// The same call a menu click makes; sce.js's SetOption hook on this item plays the sound.
-				callByName(`${data.functionPrefix}SetOption`, C, item, data.options[1], current, true, true);
+				callByName(`${data.functionPrefix}SetOption`, C, item, ignited, current, true, true);
 			} catch (e) {
 				// Logged, not reported with problem(): must not disable the whole Activities feature.
 				console.error(`[${ADDON_NAME}] Ignite activity`, e);

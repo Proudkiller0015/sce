@@ -1,5 +1,10 @@
 [
 	{
+		"id": "1.8.20",
+		"title": "Slime Clothing Extension v1.8.20",
+		"text": "⚔️ Lightsaber: the blade can now be switched off and on from the item's menu, with an ignite sound (it follows your item sound settings). The Ignite activity lights it too. Blade Clash, Blade to Throat, Slash and Disarm need the blade lit. Thanks to Likolisu!"
+	},
+	{
 		"id": "1.8.19",
 		"title": "Slime Clothing Extension v1.8.19",
 		"text": "📺 TV: its buttons and time bar no longer float over people while you act on someone (they belonged to a TV that wasn't on screen)."
