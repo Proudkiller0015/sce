@@ -56,6 +56,8 @@
 	const MUTE_KEY = 'sce.tv.muted';
 	/** The TVs muted here one by one, by their character's member number (kept in this browser). */
 	const MUTED_TVS_KEY = 'sce.tv.mutedTVs';
+	/** YouTube captions on every TV for you ('1'), or off (the default): the CC button on the bar. */
+	const CC_KEY = 'sce.tv.cc';
 	/** How often each TV checks it is where everyone else is, and how far off it may be before it jumps back. */
 	const SYNC_MS = 2000;
 	const SYNC_OFF = 1.5;
@@ -1002,7 +1004,21 @@
 		const volIcon = document.createElement('span');
 		volIcon.textContent = '🔉';
 		volIcon.style.cssText = 'flex:none;font-size:11px;opacity:.85;';
-		bar.append(pause, seek, time, volIcon, vol);
+		// (YouTube captions for you, on every TV: off unless you turn them on; owner: "add a small caption button")
+		const cc = small('sce-tv-cc', () => {
+			try {
+				localStorage.setItem(CC_KEY, captionsWanted() ? '0' : '1');
+			} catch {
+				// (no storage: nothing to remember it in)
+			}
+			for (const t of shown.values()) {
+				setCaptions(t.media);
+			}
+		});
+		cc.textContent = 'CC';
+		cc.style.cssText +=
+			'position:static;flex:none;width:auto;height:16px;padding:0 3px;font:bold 9px/14px sans-serif;border:1px solid currentColor;border-radius:3px;background:transparent;';
+		bar.append(pause, seek, time, cc, volIcon, vol);
 		const mute = small('sce-tv-mute', () => toggleTV(key));
 		mute.style.right = '34px';
 		const full = small('sce-tv-full', () => {
@@ -1405,6 +1421,28 @@
 	// What each YouTube player reports (where it is, how long the video is, playing or not).
 	w.addEventListener('message', onPlayerMessage);
 	/** A YouTube player's report (where it is, how long, playing or not), from this page or the floating window. */
+	/** Whether you want YouTube captions on the TVs (the CC button; off unless you turned them on). */
+	function captionsWanted() {
+		try {
+			return localStorage.getItem(CC_KEY) === '1';
+		} catch {
+			return false;
+		}
+	}
+	/** Puts a YouTube player's captions as you want them (loading or unloading the module is the API's way; the embed has no "off" setting). */
+	function setCaptions(/** @type {any} */ m) {
+		if (!m || !m.yt) {
+			return;
+		}
+		const send = (/** @type {string} */ func, /** @type {string} */ mod) =>
+			m.yt.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [mod] }), m.target || YT_ORIGIN);
+		if (captionsWanted()) {
+			send('loadModule', 'captions');
+		} else {
+			send('unloadModule', 'captions');
+			send('unloadModule', 'cc');
+		}
+	}
 	function onPlayerMessage(/** @type {MessageEvent} */ e) {
 		if ((e.origin !== YT_ORIGIN && (!RELAY_ORIGIN || e.origin !== RELAY_ORIGIN)) || typeof e.data !== 'string') {
 			return;
@@ -1421,6 +1459,13 @@
 					continue;
 				}
 				const info = d && d.info;
+				// Captions start off (Alice, 5 Dec 2026: "the captions are always enabled"): YouTube turns them on by itself
+				// for many videos, and the TV has no YouTube controls; the CC button turns them on. Set once the player is ready and
+				// again each time it starts playing (a loop or a seek can bring the captions module back).
+				const playing = !!info && typeof info === 'object' && info.playerState === 1;
+				if (d && (d.event === 'onReady' || (playing && m.state !== 1))) {
+					setCaptions(m);
+				}
 				if (info && typeof info === 'object') {
 					if (typeof info.currentTime === 'number') {
 						m.time = info.currentTime;
@@ -1603,11 +1648,13 @@
 		}
 		const r = s.el.getBoundingClientRect();
 		const m = s.float ? winMouse : mouse;
-		const over = m.x >= r.left && m.x <= r.right && m.y >= r.top && m.y <= r.bottom;
+		// (a TV that isn't on screen has no controls: its last place may now be over someone else, as in a dialog)
+		const seen = s.el.style.visibility !== 'hidden';
+		const over = seen && m.x >= r.left && m.x <= r.right && m.y >= r.top && m.y <= r.bottom;
 		if (over && m.at > (s.uiAt || 0)) {
 			s.uiAt = m.at;
 		}
-		const show = !!s.dragging || performance.now() - (s.uiAt || -1e9) < UI_MS || (over && [...ui.children].some((c) => !c.classList.contains('sce-tv-hit') && c.matches(':hover')));
+		const show = seen && (!!s.dragging || performance.now() - (s.uiAt || -1e9) < UI_MS || (over && [...ui.children].some((c) => !c.classList.contains('sce-tv-hit') && c.matches(':hover'))));
 		// (a small TV, as on the map, shows only ⛶: full screen has every control)
 		// (a boombox needs only its bar: it's small sooner)
 		const tiny = !s.full && !s.pop && !s.float && r.width < (isBB(s.key) ? 100 : 170);
@@ -1632,7 +1679,8 @@
 			grip.hidden = !s.pop;
 		}
 		ui.style.opacity = show ? '1' : '0';
-		ui.style.visibility = show ? 'visible' : 'hidden';
+		// ('' follows the TV: an explicit 'visible' would show the controls even inside a hidden TV)
+		ui.style.visibility = show ? '' : 'hidden';
 		const bar = /** @type {HTMLElement | null} */ (s.el.querySelector('.sce-tv-bar'));
 		if (!bar) {
 			return;
@@ -1663,6 +1711,11 @@
 		seek.style.flexBasis = narrow ? '100%' : '';
 		/** @type {HTMLElement} */ (bar.querySelector('.sce-tv-vol')).style.width = narrow ? '34px' : '56px';
 		/** @type {HTMLElement} */ (bar.querySelector('.sce-tv-pause')).hidden = !may;
+		const cc = /** @type {HTMLElement} */ (bar.querySelector('.sce-tv-cc'));
+		const ccOn = captionsWanted();
+		cc.hidden = !s.media || !s.media.yt;
+		cc.style.opacity = ccOn ? '1' : '.45';
+		cc.title = ccOn ? 'Captions on (for you, on every TV): click to turn them off' : 'Captions off: click to turn them on (for you, on every TV)';
 		const vol = /** @type {HTMLInputElement} */ (bar.querySelector('.sce-tv-vol'));
 		if (s.el.ownerDocument.activeElement !== vol) {
 			vol.value = String(tvVolume(s.key));
