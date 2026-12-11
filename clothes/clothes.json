@@ -950,6 +950,7 @@
 			"extended": {
 				"Archetype": "typed",
 				"ChatSetting": "silent",
+				"DrawImages": false,
 				"Options": [
 					{ "Name": "Ignited", "Property": {} },
 					{ "Name": "Off", "Property": {} }
