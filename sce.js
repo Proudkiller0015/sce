@@ -13,7 +13,7 @@
 	/** The add-on's id (its OnlineSharedSettings key and mod SDK name) and the name players see. Change both when it is named. */
 	const ADDON_ID = 'SCE';
 	const ADDON_NAME = 'Slime Clothing Extension';
-	const VERSION = '1.8.21';
+	const VERSION = '1.8.22';
 	/** Where clothes/ lives: the loader sets SCEBase; else next to this script. */
 	const BASE = (
 		w.SCEBase ||
@@ -1900,11 +1900,22 @@
 		}
 	}
 
+	/** @param {any} i */
+	const isBadge = (i) => i === BADGE || (i !== null && typeof i === 'object' && i.name === BADGE);
+	/** The icon list with exactly one SCE badge, as a picture of ours: a list that reached the game with several (16 Dec
+	 * report: a column of SCE badges and as many "Slime Clothing Extension" lines on the HD TV tile) gets one. */
+	function oneBadge(/** @type {any[]} */ icons) {
+		const rest = icons.filter((i) => !isBadge(i));
+		const at = icons.findIndex(isBadge);
+		return at < 0 ? icons : [...rest.slice(0, at), { name: BADGE, iconSrc: ICON, tooltipText: ADDON_NAME }, ...rest.slice(at)];
+	}
+
 	/** Our items get the SCE badge in the corner of their tile, with the add-on's name on hover. */
 	function hookBadge() {
 		hookGame('DialogGetAssetIcons', 0, 'Badge', (args, next) => {
 			const icons = next(args);
-			return isOurs(args[0]) && Array.isArray(icons) ? [...icons, BADGE] : icons;
+			// Only once: if anything asks again with a list that already has it, it isn't added a second time
+			return isOurs(args[0]) && Array.isArray(icons) && !icons.includes(BADGE) ? [...icons, BADGE] : icons;
 		});
 		hookGame('InterfaceTextGet', 0, 'Badge', (args, next) =>
 			args[0] === `PreviewIcon${BADGE}` ? ADDON_NAME : next(args),
@@ -1919,8 +1930,8 @@
 		// get it with its own picture (the canvas draws it through the picture hook)
 		if (gameFunction('ElementButton._ParseIcons')) {
 			hookGame('ElementButton._ParseIcons', 0, 'Badge', (args, next) =>
-				Array.isArray(args[1]) && args[1].includes(BADGE)
-					? next([args[0], args[1].map((i) => (i === BADGE ? { name: BADGE, iconSrc: ICON, tooltipText: ADDON_NAME } : i)), ...args.slice(2)])
+				Array.isArray(args[1]) && args[1].some(isBadge)
+					? next([args[0], oneBadge(args[1]), ...args.slice(2)])
 					: next(args),
 			);
 		}
